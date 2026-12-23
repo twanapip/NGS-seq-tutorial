@@ -13,7 +13,9 @@ pca <- read.table("pca.eigenvec"); colnames(pca) <- c("FID", "IID", paste0("PC",
 cov <- merge(fam[, c("FID", "IID", "SEX")], pca[, 1:(2 + npc)], by = c("FID", "IID"))
 extra <- Sys.getenv("COVAR_EXTRA")
 if (nzchar(extra)) cov <- merge(cov, read.table(extra, header = TRUE), by = c("FID", "IID"))
-write.table(cov, "covariates.txt", sep = "\t", quote = FALSE, row.names = FALSE)
+# PLINK gives NA for every variant when a covariate is the same for everybody, such as SEX = 0 from a VCF without chrX
+varies <- vapply(cov[-(1:2)], function(x) length(unique(x)) > 1, TRUE)
+write.table(cov[, c(TRUE, TRUE, varies)], "covariates.txt", sep = "\t", quote = FALSE, row.names = FALSE)
 if (Sys.getenv("SIMULATE_PHENO") == "1" && !nzchar(Sys.getenv("PHENO_FILE"))) {   # practice trait: ancestry + sex + noise, NO real genetics
   set.seed(12345)
   y <- 10 + 0.3 * cov$PC1 + 0.2 * cov$PC2 + ifelse(cov$SEX == 1, 0, 0.5) + rnorm(nrow(cov))
@@ -26,7 +28,7 @@ PH="$PHENO_FILE"; [ -n "$PH" ] || { [ -s simulated_phenotype.txt ] && PH="$PWD/s
 COVN=$(head -1 covariates.txt | cut -f3- | tr '\t' ',')
 if [ "$TRAIT_TYPE" = binary ]; then MODEL="--logistic hide-covar"; RES=gwas.assoc.logistic; else MODEL="--linear hide-covar"; RES=gwas.assoc.linear; fi
 # shellcheck disable=SC2086
-plink --silent --bfile clean --pheno "$PH" --covar covariates.txt --covar-name "$COVN" $MODEL --out gwas
+plink --silent --bfile clean --pheno "$PH" --covar covariates.txt --covar-name "$COVN" $MODEL --allow-no-sex --out gwas
 awk 'NR==1 || ($5=="ADD" && $9!="NA" && $9<5e-8)' "$RES" > significant_snps.txt
 awk 'NR==1 || ($5=="ADD" && $9!="NA" && $9<1e-5)' "$RES" > suggestive_snps.txt
 (head -1 "$RES"; awk 'NR>1 && $5=="ADD" && $9!="NA"' "$RES" | sort -k9,9g | head -20) > top_associations.txt
