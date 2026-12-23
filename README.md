@@ -203,7 +203,7 @@ Typical hardware: 64 GB RAM minimum for human WGS (128 GB better), ~100 GB FASTQ
 
 - Real GWAS needs hundreds to thousands of people. Small cohorts only teach the workflow.
 - **Own data**: set `GWAS_VCF` to a joint-called cohort VCF. **Practice**: leave it empty with `GWAS_DATA="1000g"` (downloads 2,504 genomes, GRCh37). `SIMULATE_PHENO=1` makes a fake trait (ancestry + sex + noise, no true genetics), so any hit is chance.
-- `PHENO_FILE`: no header, three columns `FID IID value` (binary: 1 control, 2 case, -9 missing). `COVAR_EXTRA`: file *with* header (`FID IID age batch ...`); sex and PCs are added automatically.
+- `PHENO_FILE`: no header, three columns `FID IID value` (binary: 1 control, 2 case, -9 missing). `COVAR_EXTRA`: file *with* header (`FID IID age batch ...`); sex and PCs are added automatically. Sex is left out when the data do not record it.
 - Replication in an independent cohort and meta-analysis (e.g. METAL: combine effect size, SE and sample size per variant, fixed effects if I² is low) are needed before believing a hit. For a single gene region, subset with PLINK `--chr --from-bp --to-bp`. PRS methods use many sub-threshold variants, not only significant ones.
 
 ## 10. Aligner chooser (this repo uses BWA-MEM)
